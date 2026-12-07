@@ -372,11 +372,72 @@ function renderRealtime(data) {
   $('#rt-stamp').textContent = `更新于 ${data.generated_at_bj}`;
 }
 
+function renderTrading(data) {
+  const host = $('#rt-trading');
+  const usable = data.results.filter((r) => !r.error);
+  if (!usable.length) { host.innerHTML = ''; return; }
+
+  const cards = usable.map((r) => {
+    const dev = r.deviation_atr;
+    const devCls = dev === null ? '' : (dev < 0 ? 'neg' : 'pos');
+    const edge = r.edge;
+    const levels = Object.entries(r.levels || {})
+      .map(([k, v]) => `<span class="lv"><i>${esc(k)}</i><b>${v}</b></span>`).join('');
+    const ref = Object.entries(r.reference || {})
+      .map(([k, v]) => `<span class="lv"><i>${esc(k)}</i><b>${v}</b></span>`).join('');
+    return `<div class="tr-card ${r.trend_day ? 'is-trend' : ''}">
+      <div class="tr-head">
+        <b>${esc(r.symbol)}</b> <span class="rt-name">${esc(r.name)}</span>
+        <span class="tag">${esc(r.regime.label)} ${r.regime.day_return >= 0 ? '+' : ''}${r.regime.day_return}%</span>
+        ${r.trend_day ? '<span class="tag tag-warn">趋势日</span>' : ''}
+      </div>
+      <div class="tr-metrics">
+        <div class="tr-m"><span>现价</span><b class="num">${r.price}</b></div>
+        <div class="tr-m"><span>VWAP</span><b class="num">${r.vwap ?? '—'}</b></div>
+        <div class="tr-m"><span>偏离</span><b class="num ${devCls}">${dev === null ? '—' : signed(dev, 2) + ' ATR'}</b></div>
+        <div class="tr-m"><span>日内位置</span><b class="num">${r.range_position.toFixed(0)}%</b></div>
+        <div class="tr-m"><span>RSI6</span><b class="num">${r.rsi6}</b></div>
+      </div>
+      <ul class="tr-sit">${r.situation.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <ul class="tr-notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+      ${edge ? `<div class="tr-edge ${edge.usable ? 'ok' : 'bad'}">
+        <b>历史统计（${esc(edge.regime)}）</b>
+        ${edge.samples ? `<span>样本 ${edge.samples} · 胜率 ${(edge.win_rate * 100).toFixed(1)}% · 均收益 ${signed(edge.avg_return, 3)}%</span>` : ''}
+        <span class="tr-edge-note">${esc(edge.note)}</span>
+      </div>` : ''}
+      ${ref ? `<div class="tr-levels"><i>参考位</i>${ref}</div>` : ''}
+      ${levels ? `<div class="tr-levels"><i>关键位</i>${levels}</div>` : ''}
+      ${r.warnings.length ? `<ul class="tr-warn">${r.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  }).join('');
+
+  host.innerHTML = `<div class="block">
+    <h3>做T分析：VWAP 偏离 + 关键位 + 量能</h3>
+    <div class="notice notice-warn">
+      <strong>不是买卖指令</strong>
+      <span>这里给的是客观参考位与历史统计，不是操作建议。
+      实测结论：VWAP 均值回归<strong>只在上涨日有效</strong>（历史胜率 68-77%），
+      <strong>下跌日失效</strong>（44-50%）。所以每个标的都标注了当前行情与该情形的历史表现。
+      极端偏离（≥5 倍 ATR）会被识别为趋势日而非回归机会。</span>
+    </div>
+    <div class="tr-grid">${cards}</div>
+  </div>`;
+}
+
+async function loadTrading(force) {
+  try {
+    renderTrading(await api(`/api/trading${force ? '?refresh=true' : ''}`));
+  } catch (err) {
+    $('#rt-trading').innerHTML = `<div class="error">做T分析加载失败：${esc(err.message)}</div>`;
+  }
+}
+
 let rtTimer = null;
 
 async function loadRealtime(force) {
   try {
     renderRealtime(await api(`/api/realtime${force ? '?refresh=true' : ''}`));
+    await loadTrading(force);
   } catch (err) {
     $('#rt-cards').innerHTML = `<div class="error">加载失败：${esc(err.message)}</div>`;
   }
@@ -386,6 +447,16 @@ function setupRealtimeTimer() {
   if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
   const auto = $('#rt-auto').checked;
   const seconds = parseInt($('#rt-interval').value, 10) || 60;
+  // 1s/3s 说明：K 线 5 分钟才换根，高频刷新只更新最新价
+  const note = $('#rt-rate-note');
+  if (seconds <= 5) {
+    note.innerHTML = `<strong>${seconds} 秒刷新说明</strong>
+      <span>5 分钟 K 线每 5 分钟才换一根，此时高频刷新更新的只是<strong>最新成交价</strong>，
+      VWAP、关键位、偏离度等分析在换根前基本不变。盘前成交量为 0 时 VWAP 不可用。</span>`;
+    note.hidden = false;
+  } else {
+    note.hidden = true;
+  }
   if (auto) rtTimer = setInterval(() => loadRealtime(false), seconds * 1000);
 }
 

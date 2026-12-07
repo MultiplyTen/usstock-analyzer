@@ -376,6 +376,54 @@ canvas { display: block; width: 100%; height: 100%; }
 .rt-ma .pos { color: var(--up); }
 .rt-ma .neg { color: var(--down); }
 
+/* ───────── 做T分析 ───────── */
+.tr-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 14px;
+}
+.tr-card {
+  padding: 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.tr-card.is-trend { border-color: #fedf89; }
+.tr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tr-head b { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+.tag-warn { color: var(--warn); background: var(--warn-soft); }
+.tr-metrics {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 8px; padding: 10px; margin-bottom: 10px;
+  background: var(--surface-2); border-radius: 8px;
+}
+.tr-m { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tr-m span { font-size: 11px; color: var(--text-3); }
+.tr-m b { font-size: 13px; font-weight: 500; }
+.tr-m b.num { font-family: var(--mono); }
+.tr-m b.pos { color: var(--up); }
+.tr-m b.neg { color: var(--down); }
+.tr-sit, .tr-notes, .tr-warn {
+  margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.6;
+}
+.tr-sit li { color: var(--text); font-weight: 500; }
+.tr-notes li { color: var(--text-2); font-size: 12px; }
+.tr-warn li { color: var(--warn); font-size: 12px; }
+.tr-edge {
+  padding: 8px 10px; margin-bottom: 8px; border-radius: 8px;
+  font-size: 12px; display: flex; flex-direction: column; gap: 3px;
+}
+.tr-edge.ok { background: var(--down-soft); border: 1px solid #abefc6; color: #065f46; }
+.tr-edge.bad { background: var(--warn-soft); border: 1px solid #fedf89; color: #7a2e0e; }
+.tr-edge b { font-weight: 500; }
+.tr-edge-note { opacity: .9; }
+.tr-levels {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
+  font-size: 12px; margin-bottom: 6px;
+}
+.tr-levels > i { font-style: normal; color: var(--text-3); min-width: 44px; }
+.tr-levels .lv { color: var(--text-2); }
+.tr-levels .lv i { font-style: normal; color: var(--text-3); margin-right: 3px; }
+.tr-levels .lv b { font-family: var(--mono); font-weight: 500; color: var(--text); }
+
 /* ───────── 半导体/存储专项 ───────── */
 .group-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

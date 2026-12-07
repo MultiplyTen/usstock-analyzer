@@ -292,3 +292,46 @@ def track(symbols=None) -> dict:
         "ttl_seconds": TTL_SECONDS,
         "results": results,
     }
+
+
+def trading_snapshot(symbols=None) -> dict:
+    """做T分析：VWAP + 关键位 + 量能 + 分行情历史统计。"""
+    from . import trading
+
+    targets = symbols or DEFAULT_SYMBOLS
+    status = market_status()
+    moment = now_et()
+    results = []
+    for symbol, name, english in targets:
+        intraday = fetch_intraday(symbol, "5m", "5d")
+        session = _last_session(intraday)
+        dates = pd.Index(intraday.index.date) if not intraday.empty else pd.Index([])
+        prev_session = None
+        if len(dates):
+            unique = dates.unique()
+            if len(unique) > 1:
+                prev_session = intraday[dates == unique[-2]]
+        daily = fetch_daily(symbol, "1y")
+        prev_daily = daily.iloc[:-1] if len(daily) > 1 else daily
+
+        # 分行情回测（用 60 日 5m 数据，只算一次并缓存）
+        key = ("bt", symbol)
+        backtest = _cache_get(key)
+        if backtest is None:
+            wide = fetch_intraday(symbol, "5m", "60d")
+            backtest = trading.regime_backtest(wide, band=2.0, horizon=6) or {}
+            _cache_set(key, backtest)
+
+        result = trading.analyze(symbol, session, prev_session, prev_daily,
+                                 status["state"], backtest)
+        result["name"] = name
+        result["english"] = english
+        result["is_index"] = symbol.startswith("^")
+        results.append(result)
+
+    return {
+        "generated_at": moment.isoformat(timespec="seconds"),
+        "generated_at_bj": moment.astimezone(BJ).strftime("%Y-%m-%d %H:%M"),
+        "market": status,
+        "results": results,
+    }

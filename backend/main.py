@@ -213,6 +213,14 @@ def api_realtime(refresh: bool = False):
     return realtime.track()
 
 
+@app.get("/api/trading")
+def api_trading(refresh: bool = False):
+    """做T分析：VWAP 偏离 + 关键位 + 量能 + 分行情历史统计。"""
+    if refresh:
+        realtime.clear_cache()
+    return realtime.trading_snapshot()
+
+
 @app.get("/api/semis")
 def api_semis(refresh: bool = False, bars: int = Query(120, ge=30, le=500)):
     """半导体/存储专项：全池走势分析 + K 线数据。"""

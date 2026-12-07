@@ -49,15 +49,20 @@
         <span>自动刷新</span>
       </label>
       <select id="rt-interval" class="rt-select">
+        <option value="1">每 1 秒</option>
+        <option value="3">每 3 秒</option>
+        <option value="5">每 5 秒</option>
+        <option value="10">每 10 秒</option>
         <option value="30">每 30 秒</option>
         <option value="60" selected>每 1 分钟</option>
         <option value="300">每 5 分钟</option>
-        <option value="900">每 15 分钟</option>
       </select>
       <button id="rt-refresh" class="btn">立即刷新</button>
       <span id="rt-stamp" class="stamp"></span>
     </div>
+    <div class="notice" id="rt-rate-note"></div>
     <div id="rt-cards"></div>
+    <div id="rt-trading"></div>
   </section>
 
   <!-- 半导体/存储 -->
