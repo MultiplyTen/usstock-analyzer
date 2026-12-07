@@ -283,6 +283,99 @@ canvas { display: block; width: 100%; height: 100%; }
 .pct-bar { height: 4px; background: var(--surface-2); border-radius: 2px; margin-top: 8px; position: relative; }
 .pct-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
 
+/* ───────── 实时跟踪 ───────── */
+.rt-banner {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; flex-wrap: wrap;
+  padding: 12px 16px; margin-bottom: 12px;
+  border-radius: var(--radius); font-size: 13px;
+  border: 1px solid var(--border); background: var(--surface);
+}
+.rt-banner-main { display: flex; align-items: center; gap: 8px; }
+.rt-banner-main b { font-weight: 500; }
+.rt-banner-time { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+.rt-dot-ind {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--text-3);
+  flex-shrink: 0;
+}
+.rt-banner.open { border-color: #abefc6; background: var(--down-soft); }
+.rt-banner.open .rt-dot-ind { background: var(--down); animation: pulse 1.6s ease-in-out infinite; }
+.rt-banner.ext { border-color: #fedf89; background: var(--warn-soft); }
+.rt-banner.ext .rt-dot-ind { background: var(--warn); }
+.rt-banner.closed .rt-dot-ind { background: var(--text-3); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.rt-controls {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px; font-size: 13px;
+}
+.rt-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.rt-select {
+  height: 32px; padding: 0 8px; font: inherit; font-size: 13px;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+}
+
+#rt-cards {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 14px;
+}
+.rt-card {
+  padding: 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.rt-card.is-stale { border-color: #fedf89; background: var(--warn-soft); }
+.rt-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 8px; margin-bottom: 8px;
+}
+.rt-head b { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+.rt-name { font-size: 13px; color: var(--text-2); }
+.tag {
+  margin-left: 6px; padding: 1px 6px; font-size: 11px;
+  color: var(--text-2); background: var(--surface-2); border-radius: 20px;
+}
+.rt-age { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.rt-age.warn { color: var(--warn); font-weight: 500; }
+.rt-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.rt-price .px { font-family: var(--mono); font-size: 26px; font-weight: 500; }
+.rt-price .chg { font-family: var(--mono); font-size: 13px; }
+.rt-price .chg.pos { color: var(--up); }
+.rt-price .chg.neg { color: var(--down); }
+.rt-stale {
+  margin: 8px 0 4px; padding: 6px 8px; font-size: 12px; color: #7a2e0e;
+  background: #fef0c7; border-radius: 6px;
+}
+.rt-spark { display: block; width: 100%; height: 120px; margin: 10px 0 6px; }
+.rt-range { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
+.rt-range .num { font-family: var(--mono); }
+.rt-bar {
+  position: relative; flex: 1; height: 4px;
+  background: var(--surface-2); border-radius: 2px;
+}
+.rt-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; opacity: .35; }
+.rt-dot {
+  position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  background: var(--accent); border-radius: 50%;
+}
+.rt-meta, .rt-foot {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  margin-top: 8px; font-size: 12px; color: var(--text-2);
+}
+.rt-meta b, .rt-foot b { font-weight: 500; color: var(--text); }
+.rt-meta .num { font-family: var(--mono); }
+.rt-foot .pos { color: var(--up); }
+.rt-foot .neg { color: var(--down); }
+.rt-mas { margin-top: 8px; display: grid; gap: 3px; }
+.rt-ma {
+  display: grid; grid-template-columns: 48px 1fr 64px;
+  gap: 8px; font-size: 12px; color: var(--text-2);
+}
+.rt-ma .num { font-family: var(--mono); text-align: right; }
+.rt-ma .pos { color: var(--up); }
+.rt-ma .neg { color: var(--down); }
+
 /* ───────── 半导体/存储专项 ───────── */
 .group-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

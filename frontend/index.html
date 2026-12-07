@@ -21,6 +21,7 @@
 
 <nav class="tabs">
   <button class="tab active" data-view="overview">全池评分</button>
+  <button class="tab" data-view="realtime">实时跟踪</button>
   <button class="tab" data-view="semis">半导体/存储</button>
   <button class="tab" data-view="validation">评分有效性</button>
   <button class="tab" data-view="macro">宏观环境</button>
@@ -37,6 +38,26 @@
       评分是否真有预测力，请看「评分有效性」页，勿直接把高分当买入信号。</span>
     </div>
     <div id="cards" class="cards"></div>
+  </section>
+
+  <!-- 实时跟踪 -->
+  <section id="view-realtime" class="view">
+    <div id="rt-banner"></div>
+    <div class="rt-controls">
+      <label class="rt-toggle">
+        <input type="checkbox" id="rt-auto" checked>
+        <span>自动刷新</span>
+      </label>
+      <select id="rt-interval" class="rt-select">
+        <option value="30">每 30 秒</option>
+        <option value="60" selected>每 1 分钟</option>
+        <option value="300">每 5 分钟</option>
+        <option value="900">每 15 分钟</option>
+      </select>
+      <button id="rt-refresh" class="btn">立即刷新</button>
+      <span id="rt-stamp" class="stamp"></span>
+    </div>
+    <div id="rt-cards"></div>
   </section>
 
   <!-- 半导体/存储 -->

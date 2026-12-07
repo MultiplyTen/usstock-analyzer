@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .backtest import backtest_symbol, composite_backtest
 from .data import ROOT, get_macro, get_quote, load_config, parse_watchlist
+from . import realtime
 from . import semis
 from .scorecard import assign_relative_ranks, build, normalize_weights
 from .validation import aggregate_validation, validate_composite
@@ -200,7 +201,16 @@ def api_validation(refresh: bool = False):
 def api_reload():
     """重新读取 config.yaml。"""
     _clear_cache()
+    realtime.clear_cache()
     return {"reloaded": True}
+
+
+@app.get("/api/realtime")
+def api_realtime(refresh: bool = False):
+    """实时跟踪：日内行情 + 市场状态 + 盘中位置。"""
+    if refresh:
+        realtime.clear_cache()
+    return realtime.track()
 
 
 @app.get("/api/semis")

@@ -265,6 +265,130 @@ function closeDrawer() {
   document.body.style.overflow = '';
 }
 
+/* ───────── 实时跟踪 ───────── */
+
+function intradayChart(series, isIndex) {
+  const closes = series.close || [];
+  if (closes.length < 2) return '<div class="muted" style="padding:8px 0">分时数据不足</div>';
+  const W = 360, H = 120, pad = 6;
+  const prev = series.prev_close;
+  const values = prev ? [...closes, prev] : closes;
+  let min = Math.min(...values), max = Math.max(...values);
+  const span = (max - min) || 1;
+  min -= span * 0.08; max += span * 0.08;
+  const step = (W - pad * 2) / (closes.length - 1);
+  const y = (v) => pad + (H - pad * 2) * (1 - (v - min) / (max - min));
+  const pts = closes.map((v, i) => `${(pad + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const rising = prev ? closes[closes.length - 1] >= prev : closes[closes.length - 1] >= closes[0];
+  const color = rising ? 'var(--up)' : 'var(--down)';
+  let ref = '';
+  if (prev) {
+    const yy = y(prev);
+    ref = `<line x1="${pad}" y1="${yy.toFixed(1)}" x2="${W - pad}" y2="${yy.toFixed(1)}"
+      stroke="var(--text-3)" stroke-width="0.8" stroke-dasharray="3 3"/>
+      <text x="${W - pad}" y="${(yy - 3).toFixed(1)}" font-size="9"
+        fill="var(--text-3)" text-anchor="end">昨收 ${prev}</text>`;
+  }
+  const last = closes[closes.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" class="rt-spark" role="img" aria-label="日内分时走势">
+    ${ref}<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6"/>
+    <circle cx="${(pad + (closes.length - 1) * step).toFixed(1)}" cy="${y(last).toFixed(1)}"
+      r="2.5" fill="${color}"/>
+  </svg>`;
+}
+
+function rtCard(r) {
+  if (r.error) {
+    return `<div class="rt-card"><div class="rt-head"><b>${esc(r.symbol)}</b>
+      <span>${esc(r.name)}</span></div><div class="error">${esc(r.error)}</div></div>`;
+  }
+  const t = r.trend || {};
+  const maRows = ['ma5', 'ma20', 'ma60'].filter((k) => t[k] !== undefined).map((k) => {
+    const diff = t[`vs_${k}`];
+    return `<div class="rt-ma"><span>${k.toUpperCase()}</span>
+      <span class="num">${t[k]}</span>
+      <span class="num ${cls(diff)}">${signed(diff, 1)}%</span></div>`;
+  }).join('');
+  const rel = r.relative_intraday;
+  return `<div class="rt-card ${r.stale ? 'is-stale' : ''}">
+    <div class="rt-head">
+      <div>
+        <b>${esc(r.symbol)}</b> <span class="rt-name">${esc(r.name)}</span>
+        ${r.is_index ? '<span class="tag">指数</span>' : ''}
+      </div>
+      <span class="rt-age ${r.stale ? 'warn' : ''}">${r.stale ? '陈旧' : '实时'}
+        · ${r.minutes_since_last_bar}分前</span>
+    </div>
+    <div class="rt-price">
+      <span class="px">${r.price.toFixed(2)}</span>
+      <span class="chg ${cls(r.change_pct)}">${signed(r.change, 2)}
+        (${signed(r.change_pct, 2)}%)</span>
+    </div>
+    ${r.stale ? `<div class="rt-stale">⚠ ${esc(r.stale_note)}</div>` : ''}
+    ${intradayChart(r.series, r.is_index)}
+    <div class="rt-range">
+      <span class="num">${r.day_low}</span>
+      <div class="rt-bar"><span class="rt-fill" style="left:0;width:${r.range_position}%"></span>
+        <span class="rt-dot" style="left:${r.range_position}%"></span></div>
+      <span class="num">${r.day_high}</span>
+    </div>
+    <div class="rt-meta">
+      <span>日内位置 <b>${r.range_position.toFixed(0)}%</b></span>
+      <span>昨收 <b class="num">${r.prev_close ?? '—'}</b></span>
+      <span>开盘 <b class="num">${r.day_open}</b></span>
+    </div>
+    ${maRows ? `<div class="rt-mas">${maRows}</div>` : ''}
+    <div class="rt-foot">
+      <span>RSI(14) <b>${t.rsi14 ?? '—'}</b></span>
+      ${rel !== null && rel !== undefined
+        ? `<span>日内vs费半 <b class="${cls(rel)}">${signed(rel, 2)}%</b></span>` : ''}
+      <span class="muted">${r.bars} 根 · ${esc(r.last_bar_time)}</span>
+    </div>
+    ${r.volume_note ? `<div class="muted" style="margin-top:4px">${esc(r.volume_note)}</div>` : ''}
+  </div>`;
+}
+
+function renderRealtime(data) {
+  const m = data.market;
+  const stateClass = m.is_open ? 'open' : (m.state === 'pre' || m.state === 'after' ? 'ext' : 'closed');
+  $('#rt-banner').innerHTML = `
+    <div class="rt-banner ${stateClass}">
+      <div class="rt-banner-main">
+        <span class="rt-dot-ind"></span>
+        <b>${esc(m.label)}</b>
+        <span>${esc(m.note)}</span>
+      </div>
+      <div class="rt-banner-time">
+        北京时间 ${esc(data.generated_at_bj)}　·　美东 ${esc(data.generated_at.slice(0, 16).replace('T', ' '))}
+      </div>
+    </div>
+    ${m.is_open ? '' : `<div class="notice notice-warn">
+      <strong>当前非盘中</strong>
+      <span>美股交易时段为美东 09:30–16:00，对应北京时间 22:30–05:00（冬令时）。
+      此刻显示的是最近交易时段的数据，不是真实盘中价。</span>
+    </div>`}`;
+
+  $('#rt-cards').innerHTML = data.results.map(rtCard).join('');
+  $('#rt-stamp').textContent = `更新于 ${data.generated_at_bj}`;
+}
+
+let rtTimer = null;
+
+async function loadRealtime(force) {
+  try {
+    renderRealtime(await api(`/api/realtime${force ? '?refresh=true' : ''}`));
+  } catch (err) {
+    $('#rt-cards').innerHTML = `<div class="error">加载失败：${esc(err.message)}</div>`;
+  }
+}
+
+function setupRealtimeTimer() {
+  if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
+  const auto = $('#rt-auto').checked;
+  const seconds = parseInt($('#rt-interval').value, 10) || 60;
+  if (auto) rtTimer = setInterval(() => loadRealtime(false), seconds * 1000);
+}
+
 /* ───────── 半导体/存储专项 ───────── */
 
 function candlestickChart(k, levels) {
@@ -636,6 +760,8 @@ function switchView(name) {
     v.classList.toggle('active', v.id === `view-${name}`));
   if (name === 'validation') loadValidation(false);
   if (name === 'semis' && !state.semis.length) loadSemis(false);
+  if (name === 'realtime') { loadRealtime(false); setupRealtimeTimer(); }
+  else if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
 }
 
 async function init() {
@@ -651,9 +777,13 @@ document.querySelectorAll('.tab').forEach((tab) =>
 $('#refresh').addEventListener('click', async () => {
   const active = document.querySelector('.tab.active').dataset.view;
   if (active === 'semis') { await loadSemis(true); return; }
+  if (active === 'realtime') { await loadRealtime(true); return; }
   await loadOverview(true);
   if (active === 'validation') await loadValidation(true);
 });
+$('#rt-refresh').addEventListener('click', () => loadRealtime(true));
+$('#rt-auto').addEventListener('change', setupRealtimeTimer);
+$('#rt-interval').addEventListener('change', setupRealtimeTimer);
 $('#reload').addEventListener('click', async () => {
   await fetch('/api/reload', { method: 'POST' });
   await init();
