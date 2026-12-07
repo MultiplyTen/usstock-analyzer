@@ -7,15 +7,62 @@
 
 ## 快速开始
 
+需要 **Python 3.10 或更高版本**。
+
 ```bash
-./start.sh          # 首次运行自动创建 venv 并安装依赖
+git clone https://github.com/MultiplyTen/usstock-analyzer.git
+cd usstock-analyzer
 ```
 
-浏览器打开 `http://127.0.0.1:8770`。三个便携平台通用，需 Python 3.10+。
+| 系统 | 启动 |
+|---|---|
+| Windows | 双击 `start.bat` |
+| macOS / Linux | `./start.sh` |
+
+首次运行会自动创建虚拟环境并安装依赖（约 1-2 分钟），随后浏览器自动打开
+`http://127.0.0.1:8770`。
 
 ```bash
 .venv/bin/python -m pytest tests/ -q    # 158 项测试，合成数据无需联网
 ```
+（Windows 用 `.venv\Scripts\python.exe -m pytest tests/ -q`）
+
+### 换电脑使用
+
+仓库已包含全部代码与配置，换电脑只需克隆后运行启动脚本：
+
+```bash
+git clone https://github.com/MultiplyTen/usstock-analyzer.git
+cd usstock-analyzer
+./start.sh          # Windows 双击 start.bat
+```
+
+**不会带过去的**（都是运行时产物，无需迁移）：
+- `data/market.duckdb` 行情缓存 —— 首次运行自动重新拉取
+- `.venv/` 虚拟环境 —— 启动脚本按当前系统重建
+- `config.yaml` 里的 `watchlist` 改动 —— 属于已提交文件，会随 git 同步
+
+**Windows 注意事项**：
+- 安装 Python 时务必勾选 **Add python.exe to PATH**
+- 路径含中文或空格不影响运行
+- 若公司网络限制，yfinance 可能连不上，需配置代理或换网络环境
+
+**端口冲突**：默认 8770，被占用时自动换随机端口，以终端输出为准。
+
+### 多设备同步配置
+
+`config.yaml` 是唯一需要跨设备保持一致的配置文件，已纳入版本控制。
+在任一设备修改后提交，另一设备 `git pull` 即可：
+
+```bash
+# 设备 A：改完自选股池后
+git add config.yaml && git commit -m "更新自选股池" && git push
+
+# 设备 B：同步
+git pull
+```
+
+> 若不希望自选股池公开，可在本地保留未提交的修改，或改用私有仓库。
 
 ## 五个维度
 
