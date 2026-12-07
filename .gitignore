@@ -1,0 +1,24 @@
+# ───────── 运行时产物（不入库） ─────────
+# 行情缓存：体积大且受数据源许可约束，不可再分发
+data/
+*.duckdb
+*.duckdb.wal
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 日志与导出
+*.log
+exports/

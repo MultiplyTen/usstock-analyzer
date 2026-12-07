@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美股多维分析终端</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <h1>美股多维分析终端</h1>
+  </div>
+  <div class="topbar-actions">
+    <span id="stamp" class="stamp"></span>
+    <button id="reload" class="btn" title="重新读取 config.yaml">重载配置</button>
+    <button id="refresh" class="btn btn-primary" title="重新拉取全部行情">刷新数据</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="overview">全池评分</button>
+  <button class="tab" data-view="validation">评分有效性</button>
+  <button class="tab" data-view="macro">宏观环境</button>
+</nav>
+
+<main>
+  <!-- 全池评分 -->
+  <section id="view-overview" class="view active">
+    <div class="notice" id="method-note">
+      <strong>评分口径</strong>
+      <span>五维加权合成，正分有利、负分不利。宏观维度对所有标的方向一致，
+      会把绝对分整体压向同一区间——<strong>看排名比看绝对评级更有区分度</strong>。
+      <strong>分歧点</strong>比总分更重要：维度打架说明信号不干净。
+      评分是否真有预测力，请看「评分有效性」页，勿直接把高分当买入信号。</span>
+    </div>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <!-- 评分有效性 -->
+  <section id="view-validation" class="view">
+    <div id="validation-body"></div>
+  </section>
+
+  <!-- 宏观 -->
+  <section id="view-macro" class="view">
+    <div id="macro-body" class="macro-grid"></div>
+  </section>
+</main>
+
+<!-- 详情抽屉 -->
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-backdrop" data-close></div>
+  <div class="drawer-panel">
+    <header class="drawer-head">
+      <div>
+        <h2 id="d-title"></h2>
+        <p id="d-sub" class="muted"></p>
+      </div>
+      <button class="btn-icon" data-close aria-label="关闭">×</button>
+    </header>
+    <div id="d-body" class="drawer-body"></div>
+  </div>
+</div>
+
+<div id="loading" class="loading" hidden><span class="spinner"></span><span id="loading-text">加载中</span></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
