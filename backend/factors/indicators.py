@@ -6,11 +6,16 @@ import pandas as pd
 
 
 def sma(series: pd.Series, length: int) -> pd.Series:
-    return series.rolling(length, min_periods=max(2, length // 2)).mean()
+    """简单移动平均。
+
+    min_periods 严格要求满 length 根：否则「250日均线」可能只由 125 根算出，
+    会被误当成 250 日均线使用。样本不足时返回 NaN，由调用方判断。
+    """
+    return series.rolling(length, min_periods=length).mean()
 
 
 def ema(series: pd.Series, length: int) -> pd.Series:
-    return series.ewm(span=length, adjust=False, min_periods=max(2, length // 2)).mean()
+    return series.ewm(span=length, adjust=False, min_periods=length).mean()
 
 
 def rsi(close: pd.Series, length: int = 14) -> pd.Series:

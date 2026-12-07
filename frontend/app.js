@@ -6,6 +6,8 @@ const state = {
   macro: [],
   config: null,
   current: null,
+  semis: [],
+  semisOrder: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -263,6 +265,278 @@ function closeDrawer() {
   document.body.style.overflow = '';
 }
 
+/* ───────── 半导体/存储专项 ───────── */
+
+function candlestickChart(k, levels) {
+  if (!k || !k.bars || k.bars.length < 2) {
+    return '<div class="empty">K 线数据不足</div>';
+  }
+  const W = 760, H = 310;
+  const padL = 8, padR = 56;
+  const priceTop = 12, priceBottom = 196;
+  const volTop = 212, volBottom = 268;
+  const n = k.bars.length;
+  const step = (W - padL - padR) / n;
+  const bw = Math.max(1.5, Math.min(7, step * 0.68));
+
+  const allPrices = [];
+  for (const b of k.bars) allPrices.push(b[1], b[2]);
+  for (const key of ['ma5', 'ma20', 'ma60']) {
+    for (const v of (k.ma[key] || [])) if (v !== null && v !== undefined) allPrices.push(v);
+  }
+  if (levels) {
+    if (levels.support) allPrices.push(levels.support);
+    if (levels.resistance) allPrices.push(levels.resistance);
+  }
+  let min = Math.min(...allPrices), max = Math.max(...allPrices);
+  const span = (max - min) || 1;
+  min -= span * 0.04; max += span * 0.04;
+  const y = (v) => priceBottom - (v - min) / (max - min) * (priceBottom - priceTop);
+
+  const maxVol = Math.max(...k.volume, 1);
+  const vy = (v) => volBottom - (v / maxVol) * (volBottom - volTop);
+
+  const parts = [];
+  // 水平网格与价格刻度
+  for (let i = 0; i <= 4; i++) {
+    const v = min + (max - min) * i / 4;
+    const yy = y(v);
+    parts.push(`<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"
+      stroke="var(--border)" stroke-width="0.5"/>`);
+    parts.push(`<text x="${W - padR + 5}" y="${(yy + 3.5).toFixed(1)}"
+      font-size="10" fill="var(--text-3)">${v.toFixed(1)}</text>`);
+  }
+  // 成交量区基线
+  parts.push(`<line x1="${padL}" y1="${volBottom}" x2="${W - padR}" y2="${volBottom}"
+    stroke="var(--border)" stroke-width="0.5"/>`);
+
+  // 蜡烛与成交量柱
+  for (let i = 0; i < n; i++) {
+    const [o, h, l, c] = k.bars[i];
+    const cx = padL + i * step + step / 2;
+    const rising = c >= o;
+    const color = rising ? 'var(--up)' : 'var(--down)';
+    parts.push(`<line x1="${cx.toFixed(1)}" y1="${y(h).toFixed(1)}"
+      x2="${cx.toFixed(1)}" y2="${y(l).toFixed(1)}"
+      stroke="${color}" stroke-width="1"/>`);
+    const top = y(Math.max(o, c));
+    const bottom = y(Math.min(o, c));
+    parts.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="${top.toFixed(1)}"
+      width="${bw.toFixed(1)}" height="${Math.max(1, bottom - top).toFixed(1)}"
+      fill="${color}"/>`);
+    if (k.has_volume) {
+      const vv = k.volume[i] || 0;
+      parts.push(`<rect x="${(cx - bw / 2).toFixed(1)}" y="${vy(vv).toFixed(1)}"
+        width="${bw.toFixed(1)}" height="${Math.max(0.5, volBottom - vy(vv)).toFixed(1)}"
+        fill="${color}" opacity="0.5"/>`);
+    }
+  }
+
+  // 均线
+  const maColors = { ma5: 'var(--viz-series-1)', ma20: 'var(--viz-series-2)', ma60: 'var(--viz-series-4)' };
+  for (const key of ['ma5', 'ma20', 'ma60']) {
+    const series = k.ma[key] || [];
+    const pts = [];
+    for (let i = 0; i < series.length && i < n; i++) {
+      const v = series[i];
+      if (v === null || v === undefined) continue;
+      pts.push(`${(padL + i * step + step / 2).toFixed(1)},${y(v).toFixed(1)}`);
+    }
+    if (pts.length > 1) {
+      parts.push(`<polyline points="${pts.join(' ')}" fill="none"
+        stroke="${maColors[key]}" stroke-width="1.2" opacity="0.85"/>`);
+    }
+  }
+
+  // 支撑阻力线
+  if (levels) {
+    if (levels.support) {
+      const yy = y(levels.support);
+      parts.push(`<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"
+        stroke="var(--down)" stroke-width="1" stroke-dasharray="4 3" opacity="0.8"/>`);
+      parts.push(`<text x="${padL + 4}" y="${(yy - 3).toFixed(1)}" font-size="10"
+        fill="var(--down)">支撑 ${levels.support}</text>`);
+    }
+    if (levels.resistance) {
+      const yy = y(levels.resistance);
+      parts.push(`<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"
+        stroke="var(--up)" stroke-width="1" stroke-dasharray="4 3" opacity="0.8"/>`);
+      parts.push(`<text x="${padL + 4}" y="${(yy - 3).toFixed(1)}" font-size="10"
+        fill="var(--up)">阻力 ${levels.resistance}</text>`);
+    }
+  }
+
+  // 日期刻度
+  const tickIdx = [0, Math.floor(n / 4), Math.floor(n / 2), Math.floor(n * 3 / 4), n - 1];
+  for (const i of [...new Set(tickIdx)]) {
+    if (i < 0 || i >= n) continue;
+    const cx = padL + i * step + step / 2;
+    parts.push(`<text x="${cx.toFixed(1)}" y="${H - 22}" font-size="10"
+      fill="var(--text-3)" text-anchor="middle">${k.dates[i].slice(5)}</text>`);
+  }
+
+  return `<div class="chart-wrap chart-kline">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img"
+         aria-label="K线图，含均线、成交量与支撑阻力">
+      ${parts.join('')}
+    </svg>
+  </div>
+  <div class="k-legend">
+    <span><i class="lg" style="background:var(--viz-series-1)"></i>MA5</span>
+    <span><i class="lg" style="background:var(--viz-series-2)"></i>MA20</span>
+    <span><i class="lg" style="background:var(--viz-series-4)"></i>MA60</span>
+    <span class="muted">${k.has_volume ? '下方为成交量' : '指数无成交量'}</span>
+  </div>`;
+}
+
+function renderSemisDetail(r) {
+  const host = $('#semis-detail');
+  if (!r || r.error) {
+    host.innerHTML = `<div class="empty">${esc(r ? r.error : '未选择标的')}</div>`;
+    return;
+  }
+  const comps = (r.components || []).map((c) => `
+    <div class="comp-item">
+      <span class="comp-name">${esc(c.name)}</span>
+      ${barHtml(c.score)}
+      <span class="comp-val ${cls(c.score)}">${signed(c.score, 0)}</span>
+    </div>`).join('');
+  const rel = r.relative || {};
+  const relText = ['20日', '60日', '120日']
+    .filter((k) => rel[k] !== null && rel[k] !== undefined)
+    .map((k) => `${k} <span class="${cls(rel[k])}">${signed(rel[k], 1)}%</span>`).join('　');
+
+  host.innerHTML = `
+    <div class="semis-panel">
+      <div class="semis-head">
+        <div>
+          <h3>${esc(r.symbol)} ${esc(r.name)}
+            <span class="muted">${esc(r.english)} · ${esc(r.group)}</span></h3>
+          <div class="semis-price">
+            <span class="px">${r.price.toFixed(2)}</span>
+            <span class="${cls(r.change_pct)}">${signed(r.change_pct, 2)}%</span>
+            <span class="rating ${r.trend_score >= 25 ? 'r-up' : (r.trend_score <= -25 ? 'r-down' : 'r-mid')}">
+              ${esc(r.verdict)} ${signed(r.trend_score, 1)}</span>
+          </div>
+        </div>
+        <div class="semis-meta">
+          <div>趋势阶段：<b>${esc(r.structure.phase)}</b></div>
+          <div class="muted">${esc(r.structure.note)}</div>
+          ${r.history_note ? `<div class="warn-line">⚠ ${esc(r.history_note)}</div>` : ''}
+        </div>
+      </div>
+      ${candlestickChart(r.kline, r.levels)}
+      <div class="semis-grid">
+        <div class="semis-box">
+          <h4>趋势评分构成</h4>
+          ${comps}
+        </div>
+        <div class="semis-box">
+          <h4>关键指标</h4>
+          <table class="metrics">
+            <tbody>
+              <tr><td>RSI(14)</td><td class="num">${r.momentum.rsi14}</td></tr>
+              <tr><td>20日动量</td><td class="num ${cls(r.momentum.roc20)}">${r.momentum.roc20 === null ? '—' : signed(r.momentum.roc20, 1) + '%'}</td></tr>
+              <tr><td>60日动量</td><td class="num ${cls(r.momentum.roc60)}">${r.momentum.roc60 === null ? '—' : signed(r.momentum.roc60, 1) + '%'}</td></tr>
+              <tr><td>年化波动</td><td class="num">${r.volatility.annualized}%</td></tr>
+              <tr><td>日ATR%</td><td class="num">${r.volatility.atr_pct}%</td></tr>
+              <tr><td>1年最大回撤</td><td class="num neg">${r.volatility.max_drawdown_1y}%</td></tr>
+              <tr><td>支撑 / 阻力</td><td class="num">${r.levels.support ?? '—'} / ${r.levels.resistance ?? '—'}</td></tr>
+              <tr><td>量比(5/20日)</td><td class="num">${r.volume.ratio_5_20 ?? '—'} ${esc(r.volume.note || '')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="semis-box">
+          <h4>相对费半强弱</h4>
+          <div class="rel-line">${relText || '<span class="muted">本标的即基准</span>'}</div>
+          <h4 style="margin-top:12px">信号</h4>
+          <ul class="points">${r.signals.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSemisSummary(summary) {
+  const host = $('#semis-summary');
+  if (!summary || !summary.groups) { host.innerHTML = ''; return; }
+  const cards = summary.groups.map((g) => `
+    <div class="group-card">
+      <div class="group-name">${esc(g.group)}<span class="muted"> ${g.count}个</span></div>
+      <div class="group-chg ${cls(g.avg_change)}">${signed(g.avg_change, 2)}%</div>
+      <div class="muted">均趋势分 <span class="${cls(g.avg_score)}">${signed(g.avg_score, 1)}</span></div>
+      <div class="group-note">${esc(g.note)}</div>
+    </div>`).join('');
+  host.innerHTML = `<div class="group-grid">${cards}</div>
+    <div class="notice notice-warn" style="margin-top:12px">
+      <strong>相对排序</strong>
+      <span>最强 ${esc(summary.leader.symbol)} ${esc(summary.leader.name)}
+        (${signed(summary.leader.trend_score, 1)})　
+        最弱 ${esc(summary.laggard.symbol)} ${esc(summary.laggard.name)}
+        (${signed(summary.laggard.trend_score, 1)})</span>
+    </div>`;
+}
+
+function renderSemisTable(results, order, selected) {
+  const host = $('#semis-table');
+  const rows = results.map((r) => {
+    if (r.error) {
+      return `<tr><td><b>${esc(r.symbol)}</b></td><td>${esc(r.name)}</td>
+        <td colspan="6" class="error">${esc(r.error)}</td></tr>`;
+    }
+    const rel = (r.relative || {})['60日'];
+    return `<tr class="${r.symbol === selected ? 'sel' : ''}" data-sym="${esc(r.symbol)}">
+      <td><b>${esc(r.symbol)}</b></td>
+      <td>${esc(r.name)}</td>
+      <td class="num">${r.price.toFixed(2)}</td>
+      <td class="num"><span class="${cls(r.change_pct)}">${signed(r.change_pct, 2)}%</span></td>
+      <td class="num"><span class="${cls(r.trend_score)}">${signed(r.trend_score, 1)}</span></td>
+      <td>${esc(r.structure.phase)}</td>
+      <td class="num">${rel === null || rel === undefined ? '—' : `<span class="${cls(rel)}">${signed(rel, 1)}%</span>`}</td>
+      <td class="num">${r.levels.support ?? '—'} / ${r.levels.resistance ?? '—'}</td>
+    </tr>`;
+  }).join('');
+  host.innerHTML = `<div class="block">
+    <h3>全部标的（点击查看 K 线）</h3>
+    <table class="metrics semis-table">
+      <thead><tr><th>代码</th><th>名称</th><th style="text-align:right">现价</th>
+        <th style="text-align:right">涨跌</th><th style="text-align:right">趋势分</th>
+        <th>趋势阶段</th><th style="text-align:right">60日vs费半</th>
+        <th style="text-align:right">支撑/阻力</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  host.querySelectorAll('tr[data-sym]').forEach((tr) => {
+    tr.addEventListener('click', () => {
+      const sym = tr.dataset.sym;
+      const found = state.semis.find((x) => x.symbol === sym);
+      if (found) {
+        renderSemisDetail(found);
+        renderSemisTable(state.semis, state.semisOrder, sym);
+        $('#semis-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+}
+
+async function loadSemis(refresh) {
+  showLoading('分析半导体与存储板块');
+  try {
+    const data = await api(`/api/semis${refresh ? '?refresh=true' : ''}`);
+    state.semis = data.results;
+    state.semisOrder = data.group_order;
+    renderSemisSummary(data.summary);
+    const preferred = ['NVDA', 'MU', 'SNDK', 'AMD'];
+    const pick = preferred.find((p) => state.semis.some((r) => r.symbol === p && !r.error));
+    const first = state.semis.find((r) => !r.error);
+    const chosen = state.semis.find((r) => r.symbol === pick) || first;
+    renderSemisDetail(chosen);
+    renderSemisTable(state.semis, data.group_order, chosen ? chosen.symbol : '');
+  } catch (err) {
+    $('#semis-table').innerHTML = `<div class="error">加载失败：${esc(err.message)}</div>`;
+  } finally {
+    hideLoading();
+  }
+}
+
 /* ───────── 有效性页 ───────── */
 
 function renderValidation(v) {
@@ -361,6 +635,7 @@ function switchView(name) {
   document.querySelectorAll('.view').forEach((v) =>
     v.classList.toggle('active', v.id === `view-${name}`));
   if (name === 'validation') loadValidation(false);
+  if (name === 'semis' && !state.semis.length) loadSemis(false);
 }
 
 async function init() {
@@ -375,6 +650,7 @@ document.querySelectorAll('.tab').forEach((tab) =>
   tab.addEventListener('click', () => switchView(tab.dataset.view)));
 $('#refresh').addEventListener('click', async () => {
   const active = document.querySelector('.tab.active').dataset.view;
+  if (active === 'semis') { await loadSemis(true); return; }
   await loadOverview(true);
   if (active === 'validation') await loadValidation(true);
 });

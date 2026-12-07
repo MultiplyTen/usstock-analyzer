@@ -21,6 +21,7 @@
 
 <nav class="tabs">
   <button class="tab active" data-view="overview">全池评分</button>
+  <button class="tab" data-view="semis">半导体/存储</button>
   <button class="tab" data-view="validation">评分有效性</button>
   <button class="tab" data-view="macro">宏观环境</button>
 </nav>
@@ -36,6 +37,19 @@
       评分是否真有预测力，请看「评分有效性」页，勿直接把高分当买入信号。</span>
     </div>
     <div id="cards" class="cards"></div>
+  </section>
+
+  <!-- 半导体/存储 -->
+  <section id="view-semis" class="view">
+    <div class="notice">
+      <strong>半导体与存储专项</strong>
+      <span>强周期板块，驱动逻辑与大盘不同（DRAM/NAND 价格周期、资本开支、AI 算力需求）。
+      趋势评分含五个分项：趋势结构、动量、相对费半强弱、量能、波动率。
+      <strong>板块整体走弱时绝对分都偏负，此时看相对排序更有意义。</strong></span>
+    </div>
+    <div id="semis-summary"></div>
+    <div id="semis-detail"></div>
+    <div id="semis-table"></div>
   </section>
 
   <!-- 评分有效性 -->

@@ -8,12 +8,14 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .backtest import backtest_symbol, composite_backtest
 from .data import ROOT, get_macro, get_quote, load_config, parse_watchlist
+from . import semis
 from .scorecard import assign_relative_ranks, build, normalize_weights
 from .validation import aggregate_validation, validate_composite
 
@@ -199,6 +201,43 @@ def api_reload():
     """重新读取 config.yaml。"""
     _clear_cache()
     return {"reloaded": True}
+
+
+@app.get("/api/semis")
+def api_semis(refresh: bool = False, bars: int = Query(120, ge=30, le=500)):
+    """半导体/存储专项：全池走势分析 + K 线数据。"""
+    config = _config()
+    if refresh:
+        _clear_cache()
+    years = (config.get("data") or {}).get("history_years", 6)
+    cache_hours = (config.get("data") or {}).get("cache_hours", 12)
+
+    frames = {}
+    for symbol, _, _, _ in semis.UNIVERSE:
+        quote = _cached(_key("semis", symbol, refresh),
+                        lambda s=symbol: get_quote(s, years, cache_hours, refresh))
+        frames[symbol] = quote.daily if not quote.error else pd.DataFrame()
+
+    benchmark_frame = frames.get(semis.BENCHMARK, pd.DataFrame())
+    benchmark = benchmark_frame["close"] if not benchmark_frame.empty else None
+
+    results = [semis.analyze(symbol, frames[symbol], benchmark)
+               for symbol, _, _, _ in semis.UNIVERSE]
+    for result in results:
+        result["kline"]["bars"] = result["kline"]["bars"][-bars:]
+        result["kline"]["dates"] = result["kline"]["dates"][-bars:]
+        result["kline"]["close"] = result["kline"]["close"][-bars:]
+        result["kline"]["volume"] = result["kline"]["volume"][-bars:]
+        for key in result["kline"]["ma"]:
+            result["kline"]["ma"][key] = result["kline"]["ma"][key][-bars:]
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "benchmark": semis.BENCHMARK,
+        "group_order": semis.GROUP_ORDER,
+        "summary": semis.summarize(results),
+        "results": results,
+    }
 
 
 def _free_port(preferred: int) -> int:

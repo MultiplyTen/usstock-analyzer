@@ -283,6 +283,74 @@ canvas { display: block; width: 100%; height: 100%; }
 .pct-bar { height: 4px; background: var(--surface-2); border-radius: 2px; margin-top: 8px; position: relative; }
 .pct-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
 
+/* ───────── 半导体/存储专项 ───────── */
+.group-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.group-card {
+  padding: 14px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.group-name { font-size: 13px; font-weight: 500; }
+.group-chg { font-family: var(--mono); font-size: 20px; font-weight: 500; margin: 4px 0 2px; }
+.group-chg.pos { color: var(--up); }
+.group-chg.neg { color: var(--down); }
+.group-note { font-size: 12px; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
+
+.semis-panel {
+  margin: 16px 0; padding: 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.semis-head {
+  display: flex; justify-content: space-between; gap: 20px;
+  flex-wrap: wrap; margin-bottom: 12px;
+}
+.semis-head h3 { font-size: 16px; }
+.semis-price { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.semis-price .px { font-family: var(--mono); font-size: 24px; font-weight: 500; }
+.semis-price .pos { color: var(--up); font-family: var(--mono); }
+.semis-price .neg { color: var(--down); font-family: var(--mono); }
+.semis-meta { font-size: 12px; color: var(--text-2); text-align: right; }
+.semis-meta b { font-weight: 500; color: var(--text); }
+.warn-line { color: var(--warn); margin-top: 4px; }
+
+.chart-kline { height: 320px; margin: 8px 0 4px; }
+.k-legend {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-2); margin-bottom: 14px;
+}
+.k-legend .lg {
+  display: inline-block; width: 14px; height: 2px;
+  vertical-align: middle; margin-right: 4px;
+}
+
+.semis-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.semis-box {
+  padding: 12px 14px; background: var(--surface-2);
+  border-radius: 8px;
+}
+.semis-box h4 { margin: 0 0 8px; font-size: 13px; font-weight: 500; }
+.comp-item {
+  display: grid; grid-template-columns: 56px 1fr 40px;
+  gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px;
+}
+.comp-name { color: var(--text-2); }
+.comp-val { font-family: var(--mono); text-align: right; }
+.comp-val.pos { color: var(--up); }
+.comp-val.neg { color: var(--down); }
+.rel-line { font-size: 13px; font-family: var(--mono); }
+.rel-line .pos { color: var(--up); }
+.rel-line .neg { color: var(--down); }
+
+table.semis-table tbody tr { cursor: pointer; }
+table.semis-table tbody tr:hover { background: var(--surface-2); }
+table.semis-table tbody tr.sel { background: var(--accent-soft); }
+
 /* ───────── 加载与空态 ───────── */
 .loading {
   position: fixed; inset: 0; z-index: 60;

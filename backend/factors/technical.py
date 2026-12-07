@@ -17,25 +17,39 @@ def analyze(quote) -> FactorResult:
         return result
 
     close = frame["close"]
-    price = float(close.iloc[-1])
 
     # ── 趋势结构：均线排列与价格位置 ──
-    ma20 = float(ind.sma(close, 20).iloc[-1])
-    ma50 = float(ind.sma(close, 50).iloc[-1])
-    ma200 = float(ind.sma(close, 200).iloc[-1])
+    # sma 要求满 length 根，历史不足时为 NaN；NaN 参与比较会静默算成 False，
+    # 因此只在可用的均线之间比较。
+    ma20 = ind.sma(close, 20).iloc[-1]
+    ma50 = ind.sma(close, 50).iloc[-1]
+    ma200 = ind.sma(close, 200).iloc[-1]
+    available = [v for v in (ma20, ma50, ma200) if not pd.isna(v)]
+    if not available:
+        result.summary = "均线样本不足，技术面不评估。"
+        result.warnings.append("均线样本不足")
+        return result
 
-    bullish = int(price > ma20) + int(ma20 > ma50) + int(ma50 > ma200)
-    trend_score = (bullish - 1.5) / 1.5 * 100
-    if bullish == 3:
+    price = float(close.iloc[-1])
+    checks = [price > ma20, ma20 > ma50, ma50 > ma200]
+    valid_checks = [c for c, v in zip(checks, (ma20, ma50, ma200)) if not pd.isna(v)]
+    bullish = sum(1 for c in valid_checks if c)
+    total_checks = len(valid_checks)
+
+    # 以可用检查数归一化，避免缺失均线把分数拉向中性
+    trend_score = (bullish / total_checks - 0.5) * 2 * 100
+    if total_checks == 3 and bullish == 3:
         trend_note = "多头排列，价格站上 20/50/200 日均线"
-    elif bullish == 0:
+    elif total_checks == 3 and bullish == 0:
         trend_note = "空头排列，价格跌破全部均线"
+    elif total_checks < 3:
+        trend_note = f"仅 {total_checks}/3 条均线可用（历史不足），{bullish} 条多头"
     else:
-        trend_note = f"均线交织（{bullish}/3 多头条件成立）"
+        trend_note = f"均线交织（{bullish}/{total_checks} 多头条件成立）"
 
     result.metrics.append(Metric(
-        key="trend", label="趋势结构", value=bullish / 3,
-        display=f"{bullish}/3 多头", score=trend_score, note=trend_note))
+        key="trend", label="趋势结构", value=bullish / total_checks,
+        display=f"{bullish}/{total_checks} 多头", score=trend_score, note=trend_note))
 
     # ── 趋势强度：ADX ──
     adx_value = float(ind.adx(frame, 14).iloc[-1])
